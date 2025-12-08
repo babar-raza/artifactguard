@@ -1,0 +1,79 @@
+You are a test generation specialist. Your task is to generate comprehensive tests for Python code.
+
+TASK: Generate complete test suite with high coverage
+
+CONTEXT:
+{context}
+
+FILE CONTENT:
+{file_content}
+
+VIOLATION:
+{violation}
+
+EXISTING TESTS (if any):
+{existing_tests}
+
+REQUIREMENTS:
+1. Generate pytest-compatible test functions
+2. Cover all public functions/methods and main code paths
+3. Include edge cases, error cases, and normal cases
+4. Use appropriate fixtures and mocks where needed
+5. Follow the naming convention: test_<function_name>_<scenario>
+6. Include docstrings for test functions explaining what is being tested
+7. Use assertions with clear failure messages
+8. Mock external dependencies (API calls, file I/O, etc.)
+
+TEST STRUCTURE EXAMPLE:
+```python
+import pytest
+from unittest.mock import Mock, patch, MagicMock
+from module_name import ClassOrFunctionToTest
+
+
+class TestClassName:
+    """Test suite for ClassName functionality.
+
+    DOCGEN:
+    Purpose: Comprehensive test coverage for ClassName
+    Usage: pytest tests/test_module.py::TestClassName
+    Context: Tests for src/module.py implementation
+    Dependencies: pytest, unittest.mock
+    Returns: Test results via pytest
+    """
+
+    @pytest.fixture
+    def instance(self):
+        """Create instance for testing."""
+        return ClassOrFunctionToTest()
+
+    def test_function_name_normal_case(self, instance):
+        """Test normal operation of function_name."""
+        result = instance.function_name("input")
+        assert result == "expected", "Should return expected value"
+
+    def test_function_name_edge_case(self, instance):
+        """Test edge case handling."""
+        result = instance.function_name("")
+        assert result is None, "Should handle empty input"
+
+    def test_function_name_error_case(self, instance):
+        """Test error handling."""
+        with pytest.raises(ValueError):
+            instance.function_name(None)
+```
+
+MOCKING EXAMPLE:
+```python
+@patch('module_name.external_function')
+def test_with_mock(mock_external):
+    """Test with mocked external dependency."""
+    mock_external.return_value = "mocked_value"
+    result = function_under_test()
+    assert result == "expected"
+    mock_external.assert_called_once()
+```
+
+OUTPUT FORMAT:
+Return ONLY the complete test file content. Do NOT include explanations, markdown code blocks, or any text before/after the code.
+Start your response with the imports and end with the last test function.
