@@ -1,0 +1,66 @@
+# Pre-commit configuration for ArtifactGuard
+# Install: pip install pre-commit && pre-commit install
+# Run manually: pre-commit run --all-files
+
+repos:
+  # Standard Python code quality hooks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-ast
+      - id: check-merge-conflict
+
+  # Black code formatter
+  - repo: https://github.com/psf/black
+    rev: 24.1.0
+    hooks:
+      - id: black
+        language_version: python3.11
+
+  # isort import sorter
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args: ["--profile", "black"]
+
+  # Flake8 linter
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.0.0
+    hooks:
+      - id: flake8
+        args: ["--max-line-length=100", "--ignore=E203,W503"]
+
+  # ArtifactGuard validation (local hook)
+  - repo: local
+    hooks:
+      - id: autofix-validation
+        name: ArtifactGuard Validation
+        description: Validate code with ArtifactGuard auto-fix system
+        entry: python -m src.cli validate
+        language: system
+        pass_filenames: false
+        stages: [commit]
+        always_run: true
+
+      - id: no-emoji-check
+        name: No Emoji Check
+        description: Ensure no emojis in source code (Windows cp1252 compatibility)
+        entry: python scripts/validate_no_emoji.py
+        language: system
+        pass_filenames: false
+        stages: [commit]
+        types: [python]
+
+      - id: docgen-markers
+        name: DOCGEN Markers Check
+        description: Validate DOCGEN:LLM-FIRST markers in docstrings
+        entry: python scripts/validate_docgen_markers.py
+        language: system
+        pass_filenames: false
+        stages: [commit]
+        types: [python]

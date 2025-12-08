@@ -1,0 +1,188 @@
+# Global Auto-Fix Configuration
+# Copy this file to ~/.autofix/global.yaml and customize for your environment
+# This configuration applies to ALL projects unless overridden by .autofix.yaml in project root
+
+# Logging configuration
+logging:
+  level: INFO               # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  format: text              # text | json (json for production/log aggregation)
+  file: ~/.autofix/logs/autofix.log  # Optional: log to file (set to null to disable)
+  # If file is specified, logs go to both console and file
+
+# Safety settings (CRITICAL)
+safety:
+  max_patch_size_percent: 30        # Reject if patch > 30% of file
+  require_test_validation: true     # Always run tests after fix
+  require_git_snapshot: true        # Always create snapshot before fix
+  max_concurrent_fixes: 1           # Global lock (one fix at a time)
+
+# v3.7: Self-Documentation Enforcement (CRITICAL)
+self_documentation:
+  require_docstrings: true          # HARD RULE: All AI-generated functions must have docstrings
+  min_docstring_length: 10          # Minimum docstring length (chars)
+  require_docgen_markers: true      # HARD RULE: All AI-generated functions must have DOCGEN markers
+  docgen_required_fields:           # Required fields in DOCGEN markers
+    - "Purpose:"
+    - "Usage:"
+    - "Context:"
+    - "Dependencies:"
+    - "Returns:"
+  enforce_test_updates: true        # Flag function signature changes for test verification
+  test_update_mode: "warning"       # "warning" or "blocking" - how to handle missing tests
+  allow_exceptions:                 # Functions that can skip docstring requirement
+    - "__init__"                    # Constructor docstrings optional (class docstring is enough)
+    - "__str__"                     # Simple string conversions
+    - "__repr__"                    # Simple representations
+
+# v3.7: Holistic Artifact Generation (CRITICAL)
+holistic_generation:
+  enabled: true                    # Use holistic prompts by default (generates all artifacts together)
+  fallback_to_separate: true       # If holistic fails, fall back to separate fixes
+  required_artifacts:              # Artifacts that must be generated together
+    - "code"
+    - "docgen_markers"
+    - "docstrings"
+    - "tests"
+    - "docs"
+  allow_partial_success: false     # If true, apply code even if tests generation fails
+  atomic_commit: true              # Commit all artifacts together or rollback all
+
+# Throttling
+throttling:
+  debounce_seconds: 2.0             # Min time between same file
+  batch_mode: true                  # Wait for edit pause
+  batch_wait_seconds: 3.0           # Pause duration to trigger batch
+
+# GPU settings (for Ollama)
+gpu:
+  enabled: true                     # Use GPU if available
+  device: "cuda"                    # cuda, rocm, or cpu
+  memory_fraction: 0.5              # Max GPU memory to use (0.0-1.0)
+
+# Ollama model management (CRITICAL: Controls Docker image size)
+ollama:
+  lazy_load: true                   # Pull models on first use (recommended)
+  preload_models: []                # Models to pre-pull in Docker image
+                                    # Options: ["qwen2.5-coder:7b", "qwen2.5-coder:14b", "deepseek-coder-v2:16b"]
+                                    # Empty = lazy load all (slim image ~2GB)
+                                    # All = pre-pull all (large image ~42GB)
+  auto_pull_on_demand: true         # Auto-pull if model not found
+
+# CI/CD mode (v3.1: Optimized for GitHub Actions / resource-constrained runners)
+ci_mode:
+  enabled: false                    # Enable lightweight mode for CI environments
+  skip_ai_fixes: false              # Skip AI-powered fixes (only run direct fixes like black/isort)
+  model_override: "qwen2.5-coder:1.5b"  # Lightweight model for CI (if AI enabled)
+  max_fix_time: 60                  # Timeout per fix in seconds (CI runners are time-constrained)
+  require_gpu: false                # Don't fail if GPU unavailable (GitHub-hosted runners are CPU-only)
+  # NOTE: For GPU-accelerated CI, use self-hosted runners with CUDA support
+
+# Model selection heuristics (legacy - prefer using llm.providers below)
+models:
+  docstrings:
+    model: "qwen2.5-coder:7b"
+    max_tokens: 2048
+    temperature: 0.3
+  tests:
+    model: "deepseek-coder-v2:16b"
+    max_tokens: 4096
+    temperature: 0.2
+  logic:
+    model: "qwen2.5-coder:14b"
+    max_tokens: 3072
+    temperature: 0.3
+
+# v3.7: LLM Provider Abstraction (LiteLLM) - CRITICAL for multi-provider support
+llm:
+  default_provider: "ollama"  # Primary provider to use
+
+  # Circuit breaker settings (prevents infinite retry loops)
+  circuit_breaker:
+    failure_threshold: 5       # Open circuit after N consecutive failures
+    success_threshold: 2       # Close circuit after N successes in half-open
+    reset_timeout_seconds: 60  # Wait before attempting recovery
+    timeout_seconds: 30        # Timeout individual LLM calls
+
+  # Provider configurations (tried in order of priority)
+  providers:
+    ollama:
+      type: "ollama"
+      base_url: "http://localhost:11434"
+      priority: 0              # Lower = higher priority
+      enabled: true
+      models:
+        fast: "qwen2.5-coder:7b"       # SEV-1/2/3: Simple fixes
+        smart: "deepseek-coder-v2:16b" # SEV-4/5: Complex fixes
+        default: "qwen2.5-coder:7b"
+      context_limit: 32768
+
+    openai:
+      type: "openai"
+      api_key_env: "OPENAI_API_KEY"  # Read API key from environment variable
+      priority: 1
+      enabled: true                   # Set to true if you have OpenAI access
+      models:
+        fast: "gpt-4o-mini"
+        smart: "gpt-4o"
+        default: "gpt-4o-mini"
+      context_limit: 128000
+
+    anthropic:
+      type: "anthropic"
+      api_key_env: "ANTHROPIC_API_KEY"
+      priority: 2
+      enabled: false                   # Set to true if you have Anthropic access
+      models:
+        fast: "claude-3-haiku-20240307"
+        smart: "claude-sonnet-4-20250514"
+        default: "claude-3-haiku-20240307"
+      context_limit: 200000
+
+    # Example: Company internal OSS model endpoint
+    # company_oss:
+    #   type: "openai"               # OpenAI-compatible API
+    #   base_url: "https://ai.company.internal/v1"
+    #   api_key_env: "COMPANY_AI_KEY"
+    #   priority: 3
+    #   enabled: false
+    #   models:
+    #     default: "oss-5.1"
+    #   context_limit: 128000
+
+  # Provider selection behavior
+  selection:
+    prefer_local: true         # Prefer Ollama over cloud providers
+    fallback_on_error: true    # Try next provider if current fails
+
+  # Smart context truncation for limited-context models
+  context_strategy:
+    truncation: "smart"        # "smart" or "simple"
+    preserve_sections:         # Sections to always preserve when truncating
+      - "function_signature"
+      - "imports"
+      - "violations"
+    max_context_ratio: 0.7     # Use max 70% of context for prompt (30% for response)
+
+# Severity level routing
+severity_routing:
+  SEV-1: "direct"                   # Formatting → Black
+  SEV-2: "direct"                   # Imports → Scripts
+  SEV-3: "ollama_small"            # Docstrings → Fast model
+  SEV-4: "ollama_large"            # Tests → Powerful model
+  SEV-5: "ollama_medium"           # Logic → Medium model
+  SEV-6: "manual"                   # Architecture → Manual review
+
+# Global exclusions
+exclude_patterns:
+  - "**/node_modules/**"
+  - "**/__pycache__/**"
+  - "**/.venv/**"
+  - "**/.git/**"
+  - "**/dist/**"
+  - "**/build/**"
+
+# Telemetry
+telemetry:
+  enabled: true
+  log_dir: "~/.autofix/logs"
+  metrics_retention_days: 30

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "artifactguard": {
+      "command": "python",
+      "args": ["mcp_server.py"],
+      "cwd": "c:\\Users\\prora\\OneDrive\\Documents\\GitHub\\artifactguard",
+      "env": {
+        "PYTHONPATH": "c:\\Users\\prora\\OneDrive\\Documents\\GitHub\\artifactguard"
+      }
+    }
+  }
+}

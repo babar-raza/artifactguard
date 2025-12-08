@@ -1,0 +1,74 @@
+# Auto-Fix System - Pre-pull Image (Large Image ~10-42GB)
+# This creates a larger image with models pre-pulled
+# Use for air-gapped deployments or slow internet connections
+
+FROM nvidia/cuda:12.1.0-base-ubuntu22.04
+
+# Prevent interactive prompts during package installation
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    git \
+    bash \
+    python3.11 \
+    python3-pip \
+    && curl -fsSL https://ollama.com/install.sh | sh \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements and install Python dependencies
+COPY requirements.txt .
+RUN pip3 install --no-cache-dir -r requirements.txt
+
+# Copy source code
+COPY src/ ./src/
+
+# Copy example config
+COPY global.yaml.example /root/.autofix/global.yaml.example
+
+# Create directories
+RUN mkdir -p /workspace /root/.ollama /root/.autofix/logs
+
+# PRE-PULL MODELS (Build-time configuration)
+# Set PRELOAD_MODELS build arg to specify which models to pre-pull
+# Examples:
+#   --build-arg PRELOAD_MODELS="qwen2.5-coder:7b" (one model, ~10GB)
+#   --build-arg PRELOAD_MODELS="qwen2.5-coder:7b qwen2.5-coder:14b" (two models, ~25GB)
+#   --build-arg PRELOAD_MODELS="qwen2.5-coder:7b qwen2.5-coder:14b deepseek-coder-v2:16b" (all models, ~42GB)
+
+ARG PRELOAD_MODELS="qwen2.5-coder:7b qwen2.5-coder:14b deepseek-coder-v2:16b"
+
+RUN if [ -n "$PRELOAD_MODELS" ]; then \
+        echo "Pre-pulling models: $PRELOAD_MODELS" && \
+        ollama serve & \
+        OLLAMA_PID=$! && \
+        sleep 10 && \
+        for model in $PRELOAD_MODELS; do \
+            echo "Pulling $model..." && \
+            ollama pull $model || echo "Failed to pull $model"; \
+        done && \
+        kill $OLLAMA_PID && \
+        wait $OLLAMA_PID 2>/dev/null || true; \
+    else \
+        echo "No models to pre-pull (lazy loading enabled)"; \
+    fi
+
+# Expose Ollama port
+EXPOSE 11434
+
+# Define volumes
+VOLUME ["/workspace"]
+VOLUME ["/root/.ollama"]
+VOLUME ["/root/.autofix"]
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD curl -f http://localhost:11434/api/tags || exit 1
+
+# Start Ollama and watcher
+CMD ["bash", "-c", "ollama serve & sleep 5 && python3 src/watcher.py /workspace"]

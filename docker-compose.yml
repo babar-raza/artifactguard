@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  auto-fix:
+    build: .
+    container_name: code-quality-autofix
+
+    # GPU support (requires nvidia-docker)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+    # Mount volumes
+    volumes:
+      # Mount project directory to watch
+      - ${PROJECT_PATH:-.}:/workspace
+
+      # Ollama models: Use OLLAMA_MODELS env var (same as local Ollama uses)
+      # Your system has: OLLAMA_MODELS=D:\OllamaModels
+      # This mounts directly to /root/.ollama/models inside container
+      - ${OLLAMA_MODELS:-ollama_models}:/root/.ollama/models
+
+      # Mount global config directory
+      - ~/.autofix:/root/.autofix
+
+    # Environment variables
+    environment:
+      # Optional: Anthropic API key for future enhancements
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+
+      # GPU configuration
+      - CUDA_VISIBLE_DEVICES=0
+
+      # Ollama configuration
+      - OLLAMA_HOST=http://localhost:11434
+
+    # Restart policy
+    restart: unless-stopped
+
+    # Port mapping (optional, for debugging Ollama)
+    # Using 9999 to avoid conflict with local Ollama on 11434
+    ports:
+      - "9999:11434"
+
+volumes:
+  # Named volume for Ollama models
+  # This persists models across container rebuilds
+  ollama_models:
+    driver: local

@@ -1,0 +1,4 @@
+/.claude
+*.pyc
+/vscode-extension/node_modules
+/vscode-extension/.vscode-test
