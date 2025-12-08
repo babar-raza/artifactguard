@@ -1,0 +1,208 @@
+{
+  "name": "autofix-companion",
+  "displayName": "AutoFix Companion",
+  "description": "Real-time auto-fix status, controls, and fix review for the ArtifactGuard auto-fix system",
+  "version": "1.0.0",
+  "publisher": "artifactguard",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "autofix",
+    "linting",
+    "code quality",
+    "python"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "autofix.toggle",
+        "title": "AutoFix: Toggle Auto-Fix"
+      },
+      {
+        "command": "autofix.fixCurrent",
+        "title": "AutoFix: Fix Current File"
+      },
+      {
+        "command": "autofix.viewPending",
+        "title": "AutoFix: View Pending Fixes"
+      },
+      {
+        "command": "autofix.history",
+        "title": "AutoFix: View History"
+      },
+      {
+        "command": "autofix.historyPanel",
+        "title": "AutoFix: Open Detailed History Panel",
+        "icon": "$(history)"
+      },
+      {
+        "command": "autofix.openDashboard",
+        "title": "AutoFix: Open Dashboard"
+      },
+      {
+        "command": "autofix.refreshPending",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "autofix.refreshRecent",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "autofix.openFile",
+        "title": "Open File"
+      },
+      {
+        "command": "autofix.approveFix",
+        "title": "Approve Fix",
+        "icon": "$(check)"
+      },
+      {
+        "command": "autofix.rejectFix",
+        "title": "Reject Fix",
+        "icon": "$(x)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "autofix.fixCurrent",
+        "key": "ctrl+shift+f",
+        "mac": "cmd+shift+f",
+        "when": "editorTextFocus && editorLangId == python"
+      }
+    ],
+    "configuration": {
+      "title": "AutoFix Companion",
+      "properties": {
+        "autofix.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:8080",
+          "description": "URL of the AutoFix dashboard API"
+        },
+        "autofix.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable/disable AutoFix integration"
+        },
+        "autofix.pollInterval": {
+          "type": "number",
+          "default": 5000,
+          "description": "Status polling interval in milliseconds"
+        },
+        "autofix.showNotifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show notifications for fix events"
+        },
+        "autofix.showGutterIcons": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show gutter icons for files with pending fixes"
+        },
+        "autofix.showDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show pending fixes in the Problems panel"
+        }
+      }
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "autofix.historyPanel",
+          "when": "view == autofix.recentFixes",
+          "group": "navigation"
+        },
+        {
+          "command": "autofix.refreshPending",
+          "when": "view == autofix.pendingFixes",
+          "group": "navigation"
+        },
+        {
+          "command": "autofix.refreshRecent",
+          "when": "view == autofix.recentFixes",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "autofix.approveFix",
+          "when": "view == autofix.pendingFixes && viewItem == pendingFix",
+          "group": "inline"
+        },
+        {
+          "command": "autofix.rejectFix",
+          "when": "view == autofix.pendingFixes && viewItem == pendingFix",
+          "group": "inline"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "autofix-sidebar",
+          "title": "AutoFix",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "autofix-sidebar": [
+        {
+          "id": "autofix.pendingFixes",
+          "name": "Pending Fixes"
+        },
+        {
+          "id": "autofix.recentFixes",
+          "name": "Recent Fixes"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "vscode-test",
+    "test:old": "node ./out/test/runTest.js",
+    "test:mock": "node ./out/test/mockServer.js & node ./out/test/runTest.js",
+    "test:api": "node ./out/test/apiTest.js",
+    "mock-server": "node ./out/test/mockServer.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/glob": "^8.1.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.80.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^2.0.0",
+    "eslint": "^8.0.0",
+    "glob": "^13.0.0",
+    "mocha": "^11.7.5",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/artifactguard"
+  },
+  "license": "MIT"
+}
